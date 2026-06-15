@@ -1,0 +1,68 @@
+services:
+  app1:
+    build:
+      context: .
+      target: app1        # points to the "app1" stage in the root Dockerfile
+    ports:
+      - "8001:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db1:5432/app1
+      REDIS_HOST: redis1
+    depends_on:
+      db1:
+        condition: service_healthy
+      redis1:
+        condition: service_started
+
+  app2:
+    build:
+      context: .
+      target: app2        # points to the "app2" stage in the root Dockerfile
+    ports:
+      - "8002:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db2:5432/app2
+      REDIS_HOST: redis2
+    depends_on:
+      db2:
+        condition: service_healthy
+      redis2:
+        condition: service_started
+
+  db1:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app1
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  db2:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app2
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis1:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+
+  redis2:
+    image: redis:7-alpine
+    ports:
+      - "6381:6379"
